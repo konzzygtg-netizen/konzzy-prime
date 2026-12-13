@@ -317,6 +317,12 @@ button,a,[role="button"],.nav-item,.feature-card,.quick-action,.clickable{ -webk
 .owner-only.hidden{display:none!important}#ownerAccounts .field{margin-bottom:8px}#ownerAccounts .owner-account-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:9px 0;border:1px solid var(--line);border-radius:13px;background:#0b1528}#ownerAccounts .owner-account-row small{color:var(--muted)}
 /* Restored the original animated KONZZY PRIME intro. */
 </style>
+<style id="kp-screen-flow-fix">
+#introScreen{z-index:2000!important}
+#introScreen.hide{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#loginScreen.hidden,#app.hidden,#dashboardTransition[style*="display: none"]{display:none!important}
+#dashboardTransition{z-index:1900}
+</style>
 </head>
 <body>
 
@@ -520,15 +526,26 @@ function login(){
 function startApp(){
  if(!currentUser){$('loginScreen').classList.remove('hidden');$('app').classList.add('hidden');return}
  if(!localStorage.getItem('nexus_login_time_'+currentUser))localStorage.setItem('nexus_login_time_'+currentUser,new Date().toISOString());
- const gate=$('dashboardTransition');
- if(gate){gate.classList.remove('show');void gate.offsetWidth;gate.classList.add('show');}
+ const intro=$('introScreen'),gate=$('dashboardTransition');
+ if(intro){intro.classList.add('hide');intro.style.display='none';}
  $('loginScreen').classList.add('hidden');$('app').classList.add('hidden');
- window.kpRevealDashboard=()=>{$('app').classList.remove('hidden');updateUser();renderNotes();renderTasks();renderHistory();updateStats();if(gate)gate.classList.remove('show');};
+ const reveal=()=>{
+  $('app').classList.remove('hidden');
+  updateUser();renderNotes();renderTasks();renderHistory();updateStats();
+  if(gate){gate.classList.remove('show');gate.style.display='none';}
+ };
+ window.kpRevealDashboard=reveal;
+ if(gate){gate.style.display='grid';gate.classList.remove('show');void gate.offsetWidth;gate.classList.add('show');}
  window.clearTimeout(window.kpTransitionTimer);
- window.kpTransitionTimer=window.setTimeout(window.kpRevealDashboard,4200);
+ window.kpTransitionTimer=window.setTimeout(reveal,1500);
 }
 function skipDashboardTransition(){window.clearTimeout(window.kpTransitionTimer);if(typeof window.kpRevealDashboard==='function')window.kpRevealDashboard();}
-function logout(){localStorage.removeItem('nexus_user');currentUser='';$('app').classList.add('hidden');$('loginScreen').classList.remove('hidden');if($('nexusFloat'))$('nexusFloat').style.display='none'}
+function logout(){
+ localStorage.removeItem('nexus_user');currentUser='';
+ $('app').classList.add('hidden');$('loginScreen').classList.add('hidden');
+ const intro=$('introScreen');if(intro){intro.style.display='grid';intro.classList.remove('hide');}
+ if($('nexusFloat'))$('nexusFloat').style.display='none';
+}
 function updateUser(){
  let n=currentUser||'Pengguna',isOwner=n.toLowerCase()==='konzzy',accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];
  let plan=isOwner?'Owner • Akses tanpa batas waktu':(acc?.plan||'Member');
@@ -678,10 +695,13 @@ document.getElementById('loginScreen')?.classList.add('hidden');
 document.getElementById('app')?.classList.add('hidden');
 
 function enterNexus(){
- const intro=document.getElementById('introScreen');
- const introFrame=$('introTikTokFrame');
+ const intro=$('introScreen');
  intro.classList.add('hide');
- setTimeout(()=>{if(introFrame)introFrame.src='about:blank';intro.style.display='none';if(currentUser){startApp()}else{$('loginScreen').classList.remove('hidden')}},620);
+ window.setTimeout(()=>{
+  intro.style.display='none';
+  $('app').classList.add('hidden');
+  $('loginScreen').classList.remove('hidden');
+ },620);
 }
 function setTheme(theme){
  document.body.classList.remove('theme-light');
@@ -881,9 +901,7 @@ window.addEventListener('beforeunload',()=>{if(cameraStream)cameraStream.getTrac
 </script>
 <script>
 (()=>{
-  // Keep the KONZZY PRIME opening page visible without any animation.
-  const intro=document.getElementById('introScreen');
-  if(intro){intro.style.display='grid';intro.classList.remove('hide');}
+  // Tap feedback only. Screen visibility is controlled by the app flow.
   function thirty(){return 30;}
   const selector='button,a,[role="button"],.nav-item,.feature-card,.quick-action,.clickable,[onclick]';
   document.addEventListener('pointerdown',e=>{
