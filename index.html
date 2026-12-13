@@ -499,15 +499,15 @@ let currentUser=localStorage.getItem('nexus_user')||'';
 const get=(key,def=[])=>{try{return JSON.parse(localStorage.getItem('nexus_'+key)||JSON.stringify(def))}catch{return def}};
 const put=(key,val)=>localStorage.setItem('nexus_'+key,JSON.stringify(val));
 function switchAuth(mode){const reg=mode==='register';$('loginPanel').classList.toggle('hidden',reg);$('registerPanel').classList.toggle('hidden',!reg);$('tabLogin').classList.toggle('active',!reg);$('tabRegister').classList.toggle('active',reg);document.querySelector('.login-step').innerHTML=reg?'CREATE ACCOUNT <span>02 / 02</span>':'ACCOUNT ACCESS <span>01 / 02</span>'}
-function registerAccount(){let n=$('registerName').value.trim(),p=$('registerPass').value,plan=$('registerPlan').value;if(!n||p.length<6){alert('Isi nama pengguna dan kata sandi minimal 6 karakter.');return}if(n.toLowerCase()==='konzzy'){alert('Nama Konzzy khusus untuk Owner.');return}let accounts=get('accounts',{}),existing=accounts[n.toLowerCase()];if(existing){if(existing.password!==p){alert('Nama pengguna sudah digunakan.');return}}else{accounts[n.toLowerCase()]={name:n,password:p,plan:plan,status:'Menunggu verifikasi Owner',createdAt:new Date().toISOString()};put('accounts',accounts)}$('loginName').value=n;$('loginPass').value=p;const prices={'Member Permanent':15000,'Reseller':40000,'Owner':115000,'Owner Package':115000};$('payAmount').textContent='Rp'+(prices[plan]||15000).toLocaleString('id-ID');$('paymentPanel').classList.remove('hidden');$('paymentStatus').textContent='Status: menunggu pembayaran dan verifikasi Owner.';$('paymentPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function registerAccount(){let n=$('registerName').value.trim(),p=$('registerPass').value,plan=$('registerPlan').value;if(!n||p.length<6){alert('Isi nama pengguna dan kata sandi minimal 6 karakter.');return}if(['konzzy','konzzygtg'].includes(n.toLowerCase())){alert('Nama Konzzy khusus untuk Owner.');return}let accounts=get('accounts',{}),existing=accounts[n.toLowerCase()];if(existing){if(existing.password!==p){alert('Nama pengguna sudah digunakan.');return}}else{accounts[n.toLowerCase()]={name:n,password:p,plan:plan,status:'Menunggu verifikasi Owner',createdAt:new Date().toISOString()};put('accounts',accounts)}$('loginName').value=n;$('loginPass').value=p;const prices={'Member Permanent':15000,'Reseller':40000,'Owner':115000,'Owner Package':115000};$('payAmount').textContent='Rp'+(prices[plan]||15000).toLocaleString('id-ID');$('paymentPanel').classList.remove('hidden');$('paymentStatus').textContent='Status: menunggu pembayaran dan verifikasi Owner.';$('paymentPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function copyPayNumber(){const num='083897672897';if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(num).then(()=>toast('Nomor tujuan disalin')).catch(()=>alert('Nomor tujuan: '+num))}else{alert('Nomor tujuan: '+num)}}
 function submitPaymentNotice(){const n=$('registerName').value.trim(),accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];if(!acc){alert('Buat akun terlebih dahulu.');return}acc.status='Menunggu verifikasi pembayaran Owner';acc.paymentNoticeAt=new Date().toISOString();acc.paymentProofName=$('paymentProof').files[0]?.name||'';accounts[n.toLowerCase()]=acc;put('accounts',accounts);$('paymentStatus').textContent='Konfirmasi tersimpan di browser ini. Hubungi Owner untuk mengirim bukti dan menunggu aktivasi.';alert('Konfirmasi lokal tersimpan. Ini belum mengirim bukti ke Owner secara online.')}
 function login(){
  let n=$('loginName').value.trim(),p=$('loginPass').value;
  if(!n||!p){alert('Isi nama dan kata sandi dulu.');return}
- if(n.toLowerCase()==='konzzy'){
+ if(['konzzy','konzzygtg'].includes(n.toLowerCase())){
   if(p!=='ekolm12345'){alert('Password Owner salah.');return}
-  n='Konzzy';localStorage.setItem('nexus_role_'+n,'owner');localStorage.setItem('nexus_plan_'+n,'Owner');localStorage.setItem('nexus_expiry_'+n,'never');
+  n='Konzzygtg';localStorage.setItem('nexus_role_'+n,'owner');localStorage.setItem('nexus_plan_'+n,'Owner');localStorage.setItem('nexus_expiry_'+n,'never');
  }else{
   const accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];
   if(!acc){alert('Akun belum terdaftar. Hubungi Owner untuk dibuatkan akun.');return}
@@ -531,7 +531,7 @@ function startApp(){
  $('loginScreen').classList.add('hidden');$('app').classList.add('hidden');
  const reveal=()=>{
   $('app').classList.remove('hidden');
-  updateUser();renderNotes();renderTasks();renderHistory();updateStats();
+  updateUser();renderNotes();renderTasks();renderHistory();updateStats();showPage('chat');
   if(gate){gate.classList.remove('show');gate.style.display='none';}
  };
  window.kpRevealDashboard=reveal;
@@ -547,7 +547,7 @@ function logout(){
  if($('nexusFloat'))$('nexusFloat').style.display='none';
 }
 function updateUser(){
- let n=currentUser||'Pengguna',isOwner=n.toLowerCase()==='konzzy',accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];
+ let n=currentUser||'Pengguna',isOwner=['konzzy','konzzygtg'].includes(n.toLowerCase()),accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];
  let plan=isOwner?'Owner • Akses tanpa batas waktu':(acc?.plan||'Member');
  let expiryText=isOwner?'Tanpa batas waktu':(acc?.expiresAt?new Date(acc.expiresAt).toLocaleDateString('id-ID',{dateStyle:'long'}):'Tanpa batas waktu');
  ['sideName','welcomeName','profileName'].forEach(id=>$(id).textContent=n);
@@ -625,7 +625,7 @@ function renderHistory(){let a=get('history');$('historyList').innerHTML=a.lengt
 function clearHistory(){if(confirm('Hapus semua riwayat?')){put('history',[]);renderHistory();updateStats()}}
 function saveProfile(){let n=$('profileNameInput').value.trim();if(!n){toast('Nama tidak boleh kosong');return}currentUser=n;localStorage.setItem('nexus_user',n);updateUser();toast('Profil diperbarui')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function isOwnerUser(){return !!currentUser&&currentUser.toLowerCase()==='konzzy'}
+function isOwnerUser(){return !!currentUser&&['konzzy','konzzygtg'].includes(currentUser.toLowerCase())}
 function isResellerUser(){const a=get('accounts',{});return !!currentUser&&a[currentUser.toLowerCase()]?.plan==='Reseller'&&a[currentUser.toLowerCase()]?.status==='Aktif'}
 function resellerCreateMember(){
  if(!isResellerUser()){alert('Hanya Reseller aktif yang dapat membuat akun.');return}
