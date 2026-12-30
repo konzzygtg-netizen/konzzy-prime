@@ -7,7 +7,41 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app" class="app">
+<div id="introScreen" aria-label="KONZZY PRIME cinematic intro">
+ <div class="ml-scene" aria-hidden="true">
+  <div class="ml-sky"></div><div class="ml-moon"></div>
+  <div class="ml-mountain ml-mountain-back"></div><div class="ml-mountain ml-mountain-front"></div>
+  <div class="ml-ground"></div><div class="ml-rune ml-rune-one"></div><div class="ml-rune ml-rune-two"></div>
+  <div class="ml-energy ml-energy-one"></div><div class="ml-energy ml-energy-two"></div>
+  <div class="ml-slash ml-slash-one"></div><div class="ml-slash ml-slash-two"></div>
+  <div class="ml-sparks"></div><div class="ml-vignette"></div>
+ </div>
+ <div class="ml-intro-content">
+  <div class="ml-overline"><span></span> A NEW JOURNEY BEGINS <span></span></div>
+  <div class="ml-emblem ml-crown-emblem" aria-label="Logo mahkota KONZZY PRIME">
+   <svg viewBox="0 0 120 100" role="img" aria-label="Mahkota emas" class="kp-crown-art">
+    <defs><linearGradient id="crownGold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff4c8"/><stop offset=".42" stop-color="#f1ca72"/><stop offset="1" stop-color="#9c622c"/></linearGradient><filter id="crownGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <path d="M12 28 L34 46 L48 13 L62 45 L91 12 L104 29 L96 76 Q60 88 24 76Z" fill="url(#crownGold)" stroke="#fff0bc" stroke-width="3" stroke-linejoin="round" filter="url(#crownGlow)"/>
+    <path d="M23 67 Q60 78 97 67 L94 83 Q60 94 26 83Z" fill="#9b632e" stroke="#f7d994" stroke-width="2"/>
+    <circle cx="12" cy="27" r="6" fill="#fff1bd"/><circle cx="48" cy="12" r="6" fill="#fff1bd"/><circle cx="91" cy="11" r="6" fill="#fff1bd"/><circle cx="105" cy="28" r="6" fill="#fff1bd"/>
+    <path d="M39 54 L60 45 L80 55 L60 69Z" fill="#8deaff" stroke="#e8ffff" stroke-width="2"/>
+   </svg>
+  </div>
+  <div class="ml-brand-small">WELCOME TO</div>
+  <h1 class="ml-brand-title" aria-label="KONZZY PRIME"><span class="letter-word"><i style="--letter:0">K</i><i style="--letter:1">O</i><i style="--letter:2">N</i><i style="--letter:3">Z</i><i style="--letter:4">Z</i><i style="--letter:5">Y</i></span><b class="letter-word"><i style="--letter:7">P</i><i style="--letter:8">R</i><i style="--letter:9">I</i><i style="--letter:10">M</i><i style="--letter:11">E</i></b></h1>
+  <div class="ml-divider"><i></i><span>✦</span><i></i></div>
+  <p class="ml-tagline">UNLOCK YOUR POTENTIAL</p>
+  <p class="ml-desc">Satu ruang. Banyak kemungkinan. Mulai perjalanan belajarmu bersama KONZZY PRIME.</p>
+  <button class="intro-cta ml-enter" onclick="enterNexus()"><span>MASUK KE DUNIA KONZZY</span><b>➜</b></button>
+  <div class="ml-credit">CREATED BY <strong>KONNZZY</strong></div>
+ </div>
+ <div class="ml-skip-hint">TAP TO BEGIN YOUR JOURNEY</div>
+</div>
+<div id="dashboardTransition" aria-live="polite" aria-label="Memuat KONZZY PRIME">
+ <button class="dt-skip" type="button" onclick="skipDashboardTransition()">LEWATI ANIMASI ✕</button>
+ <div class="dt-content"><div class="dt-k-mark" aria-label="K">K</div></div>
+</div>
+<div id="app" class="app hidden">
  <aside class="sidebar" id="sidebar">
   <div class="brand"><div class="logo">KONZZY<span>PRIME</span></div><small>YOUR AI ASSISTANT</small><small style="margin-top:8px;color:#c8c4ff;font-weight:700;letter-spacing:1px">By: Konnzzy</small></div>
   <div class="nav-label">NAVIGATION</div><div class="menu-caption">Pilih ruang kerja kamu</div><input id="menuSearch" class="menu-search" placeholder="⌕  Cari menu..." oninput="filterMenu(this.value)" aria-label="Cari menu"><div class="nav-label">MENU UTAMA</div>

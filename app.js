@@ -180,6 +180,8 @@ document.addEventListener('click',function(e){
 });
 const _startApp=startApp;
 startApp=function(){_startApp();applyAppearance();if($('nexusFloat'))$('nexusFloat').style.display='block'};
+
+
 function togglePlugin(name,btn){let a=JSON.parse(localStorage.getItem('nexus_plugins')||'[]');let on=a.includes(name);a=on?a.filter(x=>x!==name):[...a,name];localStorage.setItem('nexus_plugins',JSON.stringify(a));btn.textContent=on?'Aktifkan':'Diaktifkan ✓';$('pluginStatus').textContent=a.length?'Plugin aktif: '+a.join(', '):'Belum ada plugin yang diaktifkan.';}
 function addLibraryImages(e){let files=[...e.target.files].filter(f=>f.type.startsWith('image/'));let grid=$('imageLibraryGrid');files.forEach(f=>{let url=URL.createObjectURL(f),card=document.createElement('div');card.className='tool-card';let img=document.createElement('img');img.src=url;img.style='width:100%;height:150px;object-fit:cover;border-radius:12px';let label=document.createElement('small');label.textContent=f.name;card.append(img,label);grid.prepend(card)});toast(files.length+' gambar ditambahkan ke galeri sesi ini');}
 async function requestImageGeneration(){let prompt=$('imagePrompt').value.trim(),endpoint=$('imageEndpoint').value.trim(),out=$('imageGenOutput');if(!prompt){toast('Tulis deskripsi gambar dahulu');return}if(!endpoint){out.textContent='Prompt siap digunakan:\n\n'+prompt+'\n\nGaya: '+$('imageStyle').value+'\nRasio: '+$('imageRatio').value+'\n\nUntuk membuat file gambar sungguhan, hubungkan endpoint backend image-generation. Fitur ini belum menghasilkan gambar secara lokal.';return}out.textContent='Sedang menghubungi layanan pembuat gambar…';try{let r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style:$('imageStyle').value,aspect_ratio:$('imageRatio').value})});if(!r.ok)throw new Error('HTTP '+r.status);let data=await r.json(),url=data.url||data.image_url;if(!url)throw new Error('Respons tidak berisi url atau image_url');out.innerHTML='';let img=document.createElement('img');img.src=url;img.alt='Gambar hasil generasi';img.style='max-width:100%;border-radius:16px';out.append(img);toast('Gambar berhasil diterima')}catch(err){out.textContent='Gagal membuat gambar: '+err.message+'\nPeriksa endpoint backend dan format responsnya.'}}
@@ -331,9 +333,14 @@ function previewTikTok(){
 window.addEventListener('beforeunload',()=>{if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop())});
 
 
+function enterNexus(){startApp();}
+function skipDashboardTransition(){clearTimeout(window.kpTransitionTimer);if(window.kpReveal)window.kpReveal();}
 function startApp(){
  if(!localStorage.getItem('nexus_login_time_'+currentUser))localStorage.setItem('nexus_login_time_'+currentUser,new Date().toISOString());
- updateUser();renderNotes();renderTasks();renderHistory();updateStats();showPage('chat');
+ const gate=$('dashboardTransition');
+ $('introScreen').style.display='none';
+ window.kpReveal=()=>{window.kpReveal=null;$('app').classList.remove('hidden');updateUser();renderNotes();renderTasks();renderHistory();updateStats();showPage('chat');gate.classList.remove('show');gate.style.display='none';};
+ gate.style.display='grid';gate.classList.add('show');
+ window.kpTransitionTimer=setTimeout(window.kpReveal,1500);
 }
 currentUser=currentUser||'Tamu';
-startApp();
