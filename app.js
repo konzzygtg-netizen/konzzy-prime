@@ -8,7 +8,7 @@ function copyPayNumber(){const num='083897672897';if(navigator.clipboard&&naviga
 
 
 function updateUser(){
- let n=currentUser||'Pengguna',isOwner=['konzzy','konzzygtg'].includes(n.toLowerCase()),accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];
+ let n=currentUser||'Pengguna',isOwner=kpIsOwner(),accounts=get('accounts',{}),acc=accounts[n.toLowerCase()];
  let plan=isOwner?'Owner • Akses tanpa batas waktu':(acc?.plan||'Member');
  let expiryText=isOwner?'Tanpa batas waktu':(acc?.expiresAt?new Date(acc.expiresAt).toLocaleDateString('id-ID',{dateStyle:'long'}):'Tanpa batas waktu');
  ['sideName','welcomeName','profileName'].forEach(id=>$(id).textContent=n);
@@ -78,7 +78,7 @@ function toggleTask(i){let a=get('tasks');a[i].done=!a[i].done;put('tasks',a);re
 function deleteTask(i){let a=get('tasks');a.splice(i,1);put('tasks',a);renderTasks();updateStats()}
 function makeQuiz(){let t=$('quizTopic').value.trim()||'pengetahuan umum';let qs=[['Apa langkah pertama mempelajari '+t+'?',['Menghafal tanpa memahami','Mengenali konsep dasar','Melewati materi'],1],['Apa cara terbaik menguji pemahaman?',['Mengerjakan latihan','Tidak belajar','Hanya membaca judul'],0],['Apa yang sebaiknya dilakukan setelah belajar?',['Langsung lupa','Mengevaluasi pemahaman','Menghindari latihan'],1]];$('quizArea').innerHTML='<b>Kuis: '+esc(t)+'</b>'+qs.map((q,i)=>`<div class="note"><b>${i+1}. ${q[0]}</b>${q[1].map((o,j)=>`<label style="display:block;margin:9px 0"><input type="radio" name="q${i}" value="${j}"> ${o}</label>`).join('')}</div>`).join('')+'<button class="primary" onclick="checkQuiz()">Periksa jawaban</button><div id="quizScore"></div>';window.quizData=qs}
 function checkQuiz(){let score=0;window.quizData.forEach((q,i)=>{let v=document.querySelector(`input[name=q${i}]:checked`);if(v&&+v.value===q[2])score++});$('quizScore').textContent='Nilai demo: '+score+'/'+window.quizData.length}
-async function translateText(){let s=$('translateInput').value.trim(),from=$('fromLang').value,to=$('toLang').value,out=$('translateOutput');if(!s){toast('Masukkan teks');return}if(s.length>4500){toast('Batasi teks maksimal sekitar 4.500 karakter per permintaan');return}if(from===to){out.textContent='Bahasa sumber dan tujuan sama.';return}out.textContent='Sedang menerjemahkan…';try{let pair=(from==='auto'?'aut':from)+'|'+to;let url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(s)+'&langpair='+encodeURIComponent(pair);let res=await fetch(url);if(!res.ok)throw new Error('Layanan terjemahan tidak merespons');let data=await res.json();let translated=data&&data.responseData&&data.responseData.translatedText;if(!translated||data.responseStatus!==200)throw new Error((data&&data.responseDetails)||'Terjemahan tidak tersedia');out.textContent=translated;addHistory('Terjemahkan ('+pair+'): '+s,translated)}catch(e){out.textContent='Tidak dapat menerjemahkan saat ini. Periksa koneksi internet atau coba lagi nanti. Detail: '+e.message;}}
+async function translateText(){let s=$('translateInput').value.trim(),from=$('fromLang').value,to=$('toLang').value,out=$('translateOutput');if(!s){toast('Masukkan teks');return}if(s.length>4500){toast('Batasi teks maksimal sekitar 4.500 karakter per permintaan');return}if(from===to){out.textContent='Bahasa sumber dan tujuan sama.';return}out.textContent='Sedang menerjemahkan…';try{let pair=(from==='auto'?'Autodetect':from)+'|'+to;let url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(s)+'&langpair='+encodeURIComponent(pair);let res=await fetch(url);if(!res.ok)throw new Error('Layanan terjemahan tidak merespons');let data=await res.json();let translated=data&&data.responseData&&data.responseData.translatedText;if(!translated||data.responseStatus!==200)throw new Error((data&&data.responseDetails)||'Terjemahan tidak tersedia');out.textContent=translated;addHistory('Terjemahkan ('+pair+'): '+s,translated)}catch(e){out.textContent='Tidak dapat menerjemahkan saat ini. Periksa koneksi internet atau coba lagi nanti. Detail: '+e.message;}}
 function makeDocument(kind){let topic=$(kind==='essay'?'essayTopic':'slideTopic').value.trim();if(!topic){toast('Isi topik terlebih dahulu');return}let out;if(kind==='essay'){out=`JUDUL: ${topic}\\n\\nKATA PENGANTAR\\nTuliskan pengantar singkat sesuai tujuan makalah.\\n\\nDAFTAR ISI\\n1. Pendahuluan\\n2. Pembahasan\\n3. Penutup\\n4. Daftar Pustaka\\n\\nBAB I — PENDAHULUAN\\nA. Latar belakang\\nB. Rumusan masalah\\nC. Tujuan penulisan\\n\\nBAB II — PEMBAHASAN\\nUraikan pengertian, fakta utama, contoh, manfaat, dan tantangan terkait ${topic}.\\n\\nBAB III — PENUTUP\\nA. Kesimpulan\\nB. Saran\\n\\nDAFTAR PUSTAKA\\nCantumkan sumber tepercaya yang benar-benar kamu gunakan.`}else{let n=Math.max(3,Math.min(12,+$('slideCount').value||5));out='RANCANGAN PRESENTASI: '+topic+'\\n\\n'+Array.from({length:n},(_,i)=>`SLIDE ${i+1}\\n${i===0?'Judul dan nama penyaji':i===n-1?'Kesimpulan dan sesi tanya jawab':`Poin bahasan ${i}: ${topic}\\n- Pengertian / gagasan utama\\n- Fakta atau contoh pendukung\\n- Ilustrasi yang relevan`}`).join('\\n\\n')}$(kind==='essay'?'essayOutput':'slidesOutput').textContent=out;addHistory('Buat '+kind+': '+topic,out)}
 function previewImage(e){let f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Pilih file gambar');return}let r=new FileReader();r.onload=()=>{$('imagePreview').src=r.result;$('imagePreview').classList.remove('hidden')};r.readAsDataURL(f)}
 function analyzeImage(){let f=$('questionImage').files[0],hint=$('imageHint').value.trim();if(!f){toast('Pilih foto soal dahulu');return}let a='Foto berhasil dimuat: '+f.name+'\\n\\n'+(hint?'Keterangan soal: '+hint:'Belum ada teks soal yang diketik.')+'\\n\\nPanduan: pastikan foto terang, tidak miring, dan seluruh soal terlihat. Ketik ulang pertanyaan pada kolom keterangan agar demo dapat membantu menyusun langkah penyelesaian. Fitur ini belum memiliki OCR/pemindaian teks otomatis.';$('imageOutput').textContent=a;addHistory('Analisis foto soal: '+(hint||f.name),a)}
@@ -86,7 +86,7 @@ function renderHistory(){let a=get('history');$('historyList').innerHTML=a.lengt
 function clearHistory(){if(confirm('Hapus semua riwayat?')){put('history',[]);renderHistory();updateStats()}}
 function saveProfile(){let n=$('profileNameInput').value.trim();if(!n){toast('Nama tidak boleh kosong');return}currentUser=n;localStorage.setItem('nexus_user',n);updateUser();toast('Profil diperbarui')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function isOwnerUser(){return !!currentUser&&['konzzy','konzzygtg'].includes(currentUser.toLowerCase())}
+function isOwnerUser(){return !!currentUser&&kpIsOwner()}
 function isResellerUser(){const a=get('accounts',{});return !!currentUser&&a[currentUser.toLowerCase()]?.plan==='Reseller'&&a[currentUser.toLowerCase()]?.status==='Aktif'}
 function resellerCreateMember(){
  if(!isResellerUser()){alert('Hanya Reseller aktif yang dapat membuat akun.');return}
@@ -333,12 +333,12 @@ function previewTikTok(){
 window.addEventListener('beforeunload',()=>{if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop())});
 
 
-function enterNexus(){startApp();}
+function enterNexus(){kpLogin();}
 function skipDashboardTransition(){clearTimeout(window.kpTransitionTimer);if(window.kpReveal)window.kpReveal();}
 function startApp(){
  if(!localStorage.getItem('nexus_login_time_'+currentUser))localStorage.setItem('nexus_login_time_'+currentUser,new Date().toISOString());
  const gate=$('dashboardTransition');
- $('introScreen').style.display='none';
+ $('introScreen').classList.add('hide');
  window.kpReveal=()=>{window.kpReveal=null;$('app').classList.remove('hidden');updateUser();renderNotes();renderTasks();renderHistory();updateStats();showPage('chat');gate.classList.remove('show');gate.style.display='none';};
  gate.style.display='grid';gate.classList.add('show');
  window.kpTransitionTimer=setTimeout(window.kpReveal,1500);
