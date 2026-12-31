@@ -8,15 +8,8 @@
 </head>
 <body>
 <div id="introScreen" aria-label="KONZZY PRIME cinematic intro">
- <div class="ml-scene" aria-hidden="true">
-  <div class="ml-sky"></div><div class="ml-moon"></div>
-  <div class="ml-mountain ml-mountain-back"></div><div class="ml-mountain ml-mountain-front"></div>
-  <div class="ml-ground"></div><div class="ml-rune ml-rune-one"></div><div class="ml-rune ml-rune-two"></div>
-  <div class="ml-energy ml-energy-one"></div><div class="ml-energy ml-energy-two"></div>
-  <div class="ml-slash ml-slash-one"></div><div class="ml-slash ml-slash-two"></div>
-  <div class="ml-sparks"></div><div class="ml-vignette"></div>
- </div>
- <div class="ml-intro-content">
+ <video class="kp-video" src="intro.mp4" poster="intro.jpg" autoplay muted loop playsinline preload="auto"></video>
+<div class="ml-intro-content">
   <div class="ml-overline"><span></span> A NEW JOURNEY BEGINS <span></span></div>
   <div class="ml-emblem ml-crown-emblem" aria-label="Logo mahkota KONZZY PRIME">
    <svg viewBox="0 0 120 100" role="img" aria-label="Mahkota emas" class="kp-crown-art">
@@ -28,11 +21,11 @@
    </svg>
   </div>
   <div class="ml-brand-small">WELCOME TO</div>
-  <h1 class="ml-brand-title" aria-label="KONZZY PRIME"><span class="letter-word"><i style="--letter:0">K</i><i style="--letter:1">O</i><i style="--letter:2">N</i><i style="--letter:3">Z</i><i style="--letter:4">Z</i><i style="--letter:5">Y</i></span><b class="letter-word"><i style="--letter:7">P</i><i style="--letter:8">R</i><i style="--letter:9">I</i><i style="--letter:10">M</i><i style="--letter:11">E</i></b></h1>
+  <h1 class="kp-title" aria-label="KONZZY PRIME"><span class="kp-word"><i style="--i:0">K</i><i style="--i:1">O</i><i style="--i:2">N</i><i style="--i:3">Z</i><i style="--i:4">Z</i><i style="--i:5">Y</i></span><span class="kp-word"><i style="--i:6">P</i><i style="--i:7">R</i><i style="--i:8">I</i><i style="--i:9">M</i><i style="--i:10">E</i></span></h1>
   <div class="ml-divider"><i></i><span>✦</span><i></i></div>
   <p class="ml-tagline">UNLOCK YOUR POTENTIAL</p>
   <p class="ml-desc">Satu ruang. Banyak kemungkinan. Mulai perjalanan belajarmu bersama KONZZY PRIME.</p>
-  <button class="intro-cta ml-enter" onclick="enterNexus()"><span>MASUK KE DUNIA KONZZY</span><b>➜</b></button>
+  <button class="intro-cta ml-enter" onclick="document.querySelector('.kp-video').pause();enterNexus()"><span>MASUK KE DUNIA KONZZY</span><b>➜</b></button>
   <div class="ml-credit">CREATED BY <strong>KONNZZY</strong></div>
  </div>
  <div class="ml-skip-hint">TAP TO BEGIN YOUR JOURNEY</div>
