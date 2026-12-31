@@ -289,3 +289,19 @@
   }
   new MutationObserver(decorate).observe(box, {childList:true, subtree:true});
 })();
+
+window.kpOpenTikTokio = async type => {
+  const url = validTikTok(); if(!url) return;
+  const out = $('tiktokPreview'); out.textContent = 'Mengambil data video…';
+  const link = (href, label) => { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label; a.style.cssText = 'display:block;padding:12px;margin:8px 0;background:#2f2f2f;border-radius:12px;color:#fff;text-align:center'; out.appendChild(a); };
+  try{
+    const j = await (await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(url))).json();
+    if(j.code !== 0) throw new Error(j.msg);
+    const d = j.data, full = u => new URL(u, 'https://www.tikwm.com').href;
+    out.textContent = d.title || 'Siap diunduh';
+    if(type === 'mp3' && d.music) link(full(d.music), '🎵 Unduh MP3');
+    else if(type === 'photo' && d.images) d.images.forEach((u, i) => link(full(u), '🖼️ Unduh foto ' + (i + 1)));
+    else if(type === 'mp4' && d.play) link(full(d.play), '🎬 Unduh video');
+    else out.textContent = 'Jenis file itu tidak ada di postingan ini.';
+  }catch(e){ out.textContent = 'Gagal mengambil video. Coba lewat situs ini:'; link('https://tiktokio.com/', 'Buka TikTokio'); }
+};
