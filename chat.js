@@ -48,6 +48,7 @@
     const b = document.createElement('div'), img = new Image();
     b.className = 'bubble bot'; b.textContent = 'Sedang membuat gambar…';
     img.alt = m[1];
+    img.addEventListener('load', () => window.kpKeep && kpKeep('img', img.src));
     img.onload = () => { b.textContent = ''; b.appendChild(img); down(); };
     img.onerror = () => b.textContent = 'Gambar gagal dibuat. Tunggu 15 detik lalu coba lagi.';
     box.appendChild(b); down();
@@ -123,4 +124,70 @@
     src.onerror = () => toast('Foto tidak bisa dibuka');
     src.src = url; pick.value = '';
   };
+})();
+
+(() => {
+  const PLUGINS = {guru:['👩‍🏫 Guru sabar','Jelaskan seperti guru yang sabar, dengan contoh.'], langkah:['🪜 Langkah demi langkah','Jawab berurutan, langkah demi langkah.'], singkat:['⚡ Singkat','Jawab singkat dan langsung ke inti.'], inggris:['🗣️ Latihan Inggris','Balas dalam bahasa Inggris sederhana dan koreksi kesalahanku.'], kode:['💻 Bantu coding','Bertindak sebagai mentor pemrograman; sertakan contoh kode.']};
+  const key = () => 'kp_chats_' + currentUser;
+  let db, chat, project = '';
+  const load = () => { try{ db = JSON.parse(localStorage.getItem(key())); }catch(e){} db = db || {chats:[], projects:[], plugins:[]}; };
+  const save = () => { try{ localStorage.setItem(key(), JSON.stringify(db)); }catch(e){ toast('Penyimpanan penuh'); } };
+  const draw = window.appendBubble, box = $('chatBox');
+  const busy = () => box.querySelector('.thinking') && (toast('Tunggu jawabannya selesai dulu'), true);
+  window.kpKeep = (w, t) => {
+    if(!db) load();
+    if(!chat){ if(w !== 'me') return; chat = {id:Date.now(), title:t.slice(0,40), pid:project, msgs:[]}; db.chats.unshift(chat); db.chats.length = Math.min(db.chats.length, 40); }
+    chat.msgs.push({w, t}); chat.msgs = chat.msgs.slice(-60); save();
+  };
+  window.appendBubble = (t, w) => { draw(t, w); kpKeep(w, String(t)); };
+  function open(c){
+    if(busy()) return;
+    chat = c; project = c ? c.pid : project; box.innerHTML = ''; konZZyConversation = [];
+    if(!c) draw('Percakapan baru. Mau bahas apa?', 'bot');
+    else c.msgs.forEach(m => {
+      if(m.w === 'img'){ const b = document.createElement('div'), i = new Image(); b.className = 'bubble bot'; i.src = m.t; b.appendChild(i); box.appendChild(b); return; }
+      draw(m.t, m.w); konZZyConversation.push({role: m.w === 'me' ? 'user' : 'assistant', content: m.t});
+    });
+    panel.hidden = true; showPage('chat');
+  }
+  window.clearChat = () => open(null);
+
+  const ask = window.askKonzzyAI;
+  window.askKonzzyAI = async (text, mode, task) => {
+    if(task && task !== 'chat') return ask(text, mode, task);
+    if(!db) load();
+    const p = db.projects.find(x => x.id === project);
+    const extra = db.plugins.map(id => PLUGINS[id] && PLUGINS[id][1]).concat(p && ('Proyek "' + p.name + '": ' + p.info)).filter(Boolean).join(' ');
+    const answer = await ask(extra ? '[Instruksi: ' + extra + ']\n' + text : text, mode, task);
+    const sent = konZZyConversation[konZZyConversation.length - 2];
+    if(sent) sent.content = text;
+    return answer;
+  };
+
+  const css = document.createElement('style');
+  css.textContent = '#kpSide{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);z-index:2500;background:#181716;color:#eeeae2;padding:14px;overflow-y:auto;box-shadow:0 0 40px #000}#kpSide[hidden]{display:none}#kpSide button,#kpSide input{background:#2b2a27;color:#eeeae2;border:1px solid #45423d;border-radius:10px;padding:9px;margin:3px 0;font:inherit}#kpSide input{width:100%;box-sizing:border-box}.kp-line{display:flex;gap:4px}.kp-line button:first-child{flex:1;text-align:left}#kpSide .on{border-color:#d97d54;color:#f0a17c}';
+  document.head.appendChild(css);
+  const panel = document.createElement('div'); panel.id = 'kpSide'; panel.hidden = true; document.body.appendChild(panel);
+  const el = (tag, text, fn, cls) => { const e = document.createElement(tag); e.textContent = text; if(fn) e.onclick = fn; if(cls) e.className = cls; return e; };
+  const line = (label, on, pick, remove) => { const d = el('div', '', null, 'kp-line'); d.append(el('button', label, pick, on ? 'on' : ''), el('button', '✕', remove)); return d; };
+  function render(){
+    load(); if(chat) chat = db.chats.find(c => c.id === chat.id) || null;
+    panel.textContent = '';
+    panel.append(el('button', '✕ Tutup', () => panel.hidden = true), el('button', '＋ Percakapan baru', () => open(null)), el('h4', 'Proyek'));
+    db.projects.forEach(p => panel.append(line('📁 ' + p.name, p.id === project,
+      () => { if(busy()) return; project = project === p.id ? '' : p.id; open(null); },
+      () => { db.projects = db.projects.filter(x => x !== p); if(project === p.id) project = ''; save(); render(); })));
+    const name = el('input', ''), info = el('input', ''); name.placeholder = 'Nama proyek'; info.placeholder = 'Instruksi untuk AI';
+    panel.append(name, info, el('button', 'Buat proyek', () => { if(!name.value.trim()) return toast('Isi nama proyek'); db.projects.push({id:String(Date.now()), name:name.value.trim(), info:info.value.trim()}); save(); render(); }), el('h4', 'Plugin'));
+    Object.entries(PLUGINS).forEach(([id, p]) => panel.append(el('button', p[0], () => { db.plugins = db.plugins.includes(id) ? db.plugins.filter(x => x !== id) : db.plugins.concat(id); save(); render(); }, db.plugins.includes(id) ? 'on' : '')));
+    panel.append(el('h4', 'Riwayat chat'));
+    db.chats.filter(c => !project || c.pid === project).forEach(c => panel.append(line(c.title, chat && c.id === chat.id, () => open(c),
+      () => { if(busy()) return; db.chats = db.chats.filter(x => x !== c); save(); if(chat === c) open(null); panel.hidden = false; render(); })));
+  }
+  const tools = document.querySelector('#chat .tool-row');
+  tools.querySelector('button').remove();
+  tools.append(el('button', '☰ Riwayat', () => { render(); panel.hidden = false; }, 'secondary'), el('button', '＋ Baru', () => open(null), 'secondary'));
+  document.querySelector('.nav[data-page="history"]').style.display = 'none';
+  const start = window.startApp;
+  window.startApp = () => { start(); db = chat = null; project = ''; load(); open(null); };
 })();
