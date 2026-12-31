@@ -187,26 +187,49 @@
     db.chats.filter(c => !project || c.pid === project).forEach(c => panel.append(line(c.title, chat && c.id === chat.id, () => open(c),
       () => { if(busy()) return; db.chats = db.chats.filter(x => x !== c); save(); if(chat === c) open(null); panel.hidden = false; render(); })));
   }
-  async function repos(user){
+  const ghKey = () => 'kp_gh_' + currentUser;
+  const ghGet = () => { try{ return JSON.parse(localStorage.getItem(ghKey())); }catch(e){ return null; } };
+  async function gh(path, token, raw){
+    const r = await fetch('https://api.github.com/' + path, {headers:{Authorization:'Bearer ' + token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'}});
+    if(!r.ok) throw new Error('GitHub ' + r.status);
+    return raw ? r.text() : r.json();
+  }
+  async function toChat(title, body){
     panel.hidden = true; showPage('chat');
-    try{
-      const r = await fetch('https://api.github.com/users/' + encodeURIComponent(user) + '/repos?sort=updated&per_page=10');
-      if(!r.ok) throw 0;
-      const list = (await r.json()).map(x => '- **' + x.name + '**' + (x.description ? ': ' + x.description : '')).join('\n');
-      draw('Repositori publik ' + user + ':\n' + (list || 'Belum ada.'), 'bot');
-      konZZyConversation.push({role:'user', content:'Repositori GitHub ' + user}, {role:'assistant', content:list});
-    }catch(e){ toast('Akun GitHub tidak bisa dibaca'); }
+    draw(title + '\n' + body, 'bot');
+    konZZyConversation.push({role:'user', content:title}, {role:'assistant', content:body});
   }
   function links(){
-    const user = el('input', ''); user.placeholder = 'Username GitHub';
-    try{ user.value = localStorage.getItem('kp_github') || ''; }catch(e){}
-    panel.append(el('h4', 'Tautan'), user, el('button', '🐙 Lihat repo GitHub', () => {
-      const u = user.value.trim(); if(!u) return toast('Isi username GitHub');
-      try{ localStorage.setItem('kp_github', u); }catch(e){}
-      repos(u);
-    }));
-    [['🎨 Buka Canva','https://www.canva.com'], ['📄 Buka Google Docs','https://docs.google.com'], ['📁 Google Drive','https://drive.google.com'], ['✏️ Figma','https://www.figma.com'], ['💻 Replit','https://replit.com'], ['▶️ YouTube','https://www.youtube.com'], ['💬 WhatsApp Web','https://web.whatsapp.com']].forEach(([label, url]) =>
-      panel.append(el('button', label, () => window.open(url, '_blank', 'noopener'))));
+    const link = ghGet();
+    panel.append(el('h4', 'Tautan GitHub'));
+    if(!link){
+      const token = el('input', ''); token.type = 'password'; token.placeholder = 'Token GitHub';
+      panel.append(token, el('button', '🔗 Tautkan akun', async () => {
+        try{
+          const me = await gh('user', token.value.trim());
+          localStorage.setItem(ghKey(), JSON.stringify({login:me.login, token:token.value.trim()}));
+          toast('GitHub tersambung'); render();
+        }catch(e){ toast('Token ditolak'); }
+      }));
+      return;
+    }
+    const file = el('input', ''); file.placeholder = 'nama-repo/path/file';
+    panel.append(el('div', '✅ Tersambung: ' + link.login),
+      el('button', '📚 Repo saya', async () => {
+        try{
+          const list = await gh('user/repos?sort=updated&per_page=15&affiliation=owner', link.token);
+          toChat('Repositori GitHub ' + link.login + ':', list.map(x => '- **' + x.name + '**' + (x.private ? ' 🔒' : '')).join('\n'));
+        }catch(e){ toast('Gagal mengambil repo'); }
+      }), file,
+      el('button', '📄 Baca file ke chat', async () => {
+        const parts = file.value.trim().split('/'), repo = parts.shift();
+        if(!repo || !parts.length) return toast('Contoh: konzzy-prime/auth.js');
+        try{
+          const text = await gh('repos/' + link.login + '/' + encodeURIComponent(repo) + '/contents/' + parts.map(encodeURIComponent).join('/'), link.token, true);
+          toChat('Isi file ' + file.value.trim() + ':', '```\n' + text.slice(0, 6000) + '\n```');
+        }catch(e){ toast('File tidak ditemukan'); }
+      }),
+      el('button', 'Putuskan', () => { localStorage.removeItem(ghKey()); render(); }));
   }
   const tools = document.querySelector('#chat .tool-row');
   tools.querySelector('button').remove();
