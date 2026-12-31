@@ -1,51 +1,129 @@
 package com.konzzy.prime;
 
 import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.WebSettings;
-import android.view.View;
-import android.graphics.Color;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
+    private static final int PICK_FILE = 1;
+    private static final String HOST = "konzzygtg-netizen.github.io";
     private WebView webView;
+    private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(8, 13, 27));
-        getWindow().setNavigationBarColor(Color.rgb(8, 13, 27));
+        int dark = Color.rgb(8, 13, 27);
+        getWindow().setStatusBarColor(dark);
+        getWindow().setNavigationBarColor(dark);
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.rgb(8, 13, 27));
+        webView.setBackgroundColor(dark);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
-        setContentView(webView);
-        if (savedInstanceState == null) {
-            webView.loadUrl("https://konzzygtg-netizen.github.io/konzzy-prime/");
-        } else {
-            webView.restoreState(savedInstanceState);
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), PICK_FILE);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (HOST.equals(uri.getHost())) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {
+                }
+                return true;
+            }
+        });
+        webView.setDownloadListener((url, agent, disposition, mime, length) -> saveDataUrl(url));
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(dark);
+        root.setFitsSystemWindows(true);
+        root.addView(webView);
+        setContentView(root);
+        if (savedInstanceState == null) webView.loadUrl("https://" + HOST + "/konzzy-prime/");
+        else webView.restoreState(savedInstanceState);
+    }
+
+    private void saveDataUrl(String url) {
+        if (!url.startsWith("data:image/")) return;
+        try {
+            String type = url.substring(5, url.indexOf(';'));
+            byte[] bytes = Base64.decode(url.substring(url.indexOf(',') + 1), Base64.DEFAULT);
+            String name = "konzzy-" + System.currentTimeMillis() + (type.endsWith("png") ? ".png" : ".jpg");
+            OutputStream out;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                out = getContentResolver().openOutputStream(
+                        getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values));
+            } else {
+                out = new FileOutputStream(new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name));
+            }
+            try (OutputStream o = out) {
+                o.write(bytes);
+            }
+            Toast.makeText(this, "Tersimpan: " + name, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Gagal menyimpan", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_FILE && fileCallback != null) {
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            fileCallback = null;
         }
     }
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
+        if (webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        if (webView != null) webView.saveState(outState);
+        webView.saveState(outState);
         super.onSaveInstanceState(outState);
     }
 }
