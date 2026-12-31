@@ -56,10 +56,12 @@
     try{
       const r = await fetch('https://api.mymemory.translated.net/get?langpair=id|en&q=' + encodeURIComponent(prompt.slice(0,450)));
       const j = await r.json();
-      if(j.responseStatus == 200) prompt = j.responseData.translatedText;
-    }catch(e){}
+      if(j.responseStatus != 200) throw 0;
+      prompt = j.responseData.translatedText;
+    }catch(e){ b.textContent = 'Gambar tidak dibuat karena perintah gagal diterjemahkan. Coba lagi nanti.'; return; }
+    if(/\b(nude|naked|sex|sexy|porn|nsfw|topless|lingerie|bikini|bokep|telanjang|seksi)\b/i.test(prompt + ' ' + m[1])){ b.textContent = 'Maaf, gambar seperti itu tidak bisa dibuat.'; return; }
     konZZyConversation.push({role:'user',content:q},{role:'assistant',content:'(Aku menampilkan gambar buatan AI dengan deskripsi: ' + m[1] + ')'});
-    img.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt + ', highly detailed') + '?width=768&height=768&model=flux&safe=true&seed=' + Date.now() % 1e6;
+    img.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt + ', safe for work, family friendly, highly detailed') + '?width=768&height=768&model=flux&safe=true&seed=' + Date.now() % 1e6;
   };
 
   const row = document.querySelector('#chat .chat-input');
