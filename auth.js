@@ -1,8 +1,9 @@
 // LOGIN KODE EMAIL. Isi 2 baris ini. Kalau SERVER_URL kosong, app langsung masuk tanpa login.
-const SERVER_URL = 'https://script.google.com/macros/s/AKfycbyx4JqsQRTphlDducCn2mclWMdLPFcibIqLcTlky8do7-S1FeAvTu0yJLKExkHuiEkL/exec';
+const SERVER_URL = 'https://script.google.com/macros/s/AKfycbz0nsEo058czUJc-p2qf78W24-247LA_QnRissVwHh3H6iOWiE4j_1TCwgFvH_fS-CwdA/exec';
 const OWNER_EMAIL = 'konzzygtg@gmail.com';
 
 const kpMail = () => localStorage.getItem('kp_email') || '';
+const kpId = () => localStorage.getItem('kp_user') || '';
 function kpIsOwner(){
   if(!SERVER_URL) return ['konzzy','konzzygtg'].includes(currentUser.toLowerCase());
   return !!OWNER_EMAIL && kpMail() === OWNER_EMAIL.toLowerCase();
@@ -14,43 +15,59 @@ async function kpApi(data){
   if(j.error) throw new Error(j.error);
 }
 function kpUseEmail(){
-  currentUser = kpIsOwner() ? 'Konzzygtg' : kpMail().split('@')[0];
+  currentUser = kpIsOwner() ? 'Konzzygtg' : kpId().split('@')[0];
   localStorage.setItem('nexus_user', currentUser);
 }
 function kpLogin(){
   if(!SERVER_URL) return startApp();
-  if(kpMail()){ kpUseEmail(); return startApp(); }
+  if(kpId()){ kpUseEmail(); return startApp(); }
   $('introScreen').classList.add('hide');
   const box = document.createElement('div');
   box.id = 'kpAuth';
   box.style.cssText = 'position:fixed;inset:0;z-index:3000;background:#080d1b;display:grid;place-items:center;padding:20px;overflow:auto';
+  const full = 'style="width:100%;margin-bottom:10px"';
   box.innerHTML = '<div class="panel" style="width:min(400px,100%)"><h2>Masuk ke KONZZY PRIME</h2>'
-    + '<input id="kpE" class="field" type="email" placeholder="Email" autocomplete="email">'
-    + '<button class="primary" id="kpSend" style="width:100%">Kirim kode</button><p></p>'
-    + '<input id="kpC" class="field" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka" autocomplete="one-time-code">'
-    + '<button class="secondary" id="kpIn" style="width:100%">Masuk</button>'
-    + '<p id="kpMsg" class="muted"></p></div>';
+    + '<div style="display:flex;gap:8px;margin-bottom:12px"><button id="kpTabE" style="flex:1">Email</button><button id="kpTabU" style="flex:1">Username</button></div>'
+    + '<input id="kpE" class="field"><input id="kpP" class="field" type="password" placeholder="Kata sandi (min. 6)">'
+    + '<button class="primary" id="kpIn" ' + full + '>Masuk</button>'
+    + '<div id="kpOtp"><p class="muted">Belum punya akun atau lupa sandi? Isi email dan sandi baru, kirim kode, lalu Daftar.</p>'
+    + '<button class="secondary" id="kpSend" ' + full + '>Kirim kode</button>'
+    + '<input id="kpC" class="field" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka"></div>'
+    + '<button class="secondary" id="kpUp" ' + full + '>Daftar</button><p id="kpMsg" class="muted"></p></div>';
   document.body.appendChild(box);
+  let mail = true;
   const say = t => $('kpMsg').textContent = t;
-  const run = (id, fn) => $(id).onclick = async e => {
-    const btn = e.currentTarget; btn.disabled = true; say('Memproses…');
-    try{ await fn($('kpE').value.trim().toLowerCase()); }catch(x){ say(x.message); }
+  const tab = m => {
+    mail = m; say('');
+    $('kpE').placeholder = m ? 'Email' : 'Username';
+    $('kpE').type = m ? 'email' : 'text';
+    $('kpOtp').style.display = m ? 'block' : 'none';
+    $('kpTabE').className = m ? 'primary' : 'secondary';
+    $('kpTabU').className = m ? 'secondary' : 'primary';
+  };
+  tab(true);
+  $('kpTabE').onclick = () => tab(true);
+  $('kpTabU').onclick = () => tab(false);
+  const enter = id => {
+    localStorage.setItem('kp_user', id);
+    localStorage.setItem('kp_email', id.includes('@') ? id : '');
+    box.remove(); kpUseEmail(); startApp();
+  };
+  const run = (btnId, fn) => $(btnId).onclick = async e => {
+    const btn = e.currentTarget, id = $('kpE').value.trim().toLowerCase();
+    if(mail !== id.includes('@')) return say(mail ? 'Isi email yang benar.' : 'Username tanpa tanda @.');
+    btn.disabled = true; say('Memproses…');
+    try{ await fn({id, password:$('kpP').value, code:$('kpC').value.trim()}); }catch(x){ say(x.message); }
     btn.disabled = false;
   };
-  run('kpSend', async email => {
-    await kpApi({action:'send', email});
-    say('Kode terkirim. Cek email, termasuk folder Spam.');
-  });
-  run('kpIn', async email => {
-    await kpApi({action:'verify', email, code:$('kpC').value.trim()});
-    localStorage.setItem('kp_email', email);
-    box.remove(); kpUseEmail(); startApp();
-  });
+  run('kpSend', async f => { await kpApi({action:'send', id:f.id}); say('Kode terkirim. Cek email dan folder Spam.'); });
+  run('kpUp', async f => { await kpApi({action:'register', ...f}); enter(f.id); });
+  run('kpIn', async f => { await kpApi({action:'login', id:f.id, password:f.password}); enter(f.id); });
 }
 document.addEventListener('DOMContentLoaded', () => {
   if(!SERVER_URL) return;
   const out = document.createElement('button');
   out.className = 'secondary'; out.textContent = 'Keluar akun';
-  out.onclick = () => { localStorage.removeItem('kp_email'); localStorage.removeItem('nexus_user'); location.reload(); };
+  out.onclick = () => { localStorage.removeItem('kp_email'); localStorage.removeItem('kp_user'); localStorage.removeItem('nexus_user'); location.reload(); };
   $('profileNameInput').parentElement.appendChild(out);
 });
