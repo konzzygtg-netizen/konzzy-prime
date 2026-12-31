@@ -1,0 +1,18 @@
+#chat .workspace{display:block}
+#chat .workspace>.panel:nth-child(n+2),#chat h3+.kp-x,#nexusFloat{display:none!important}
+#chat .panel{display:flex;flex-direction:column;height:calc(100dvh - 110px);max-width:760px;margin:0 auto;padding:12px;background:#1f1e1c;border:1px solid #3a3834;box-shadow:none;color:#eeeae2}
+#chat h3{font:500 20px Georgia,serif;margin:4px 0 10px}
+#chatBox{flex:1;min-height:0;height:auto!important;max-height:none!important;overflow-y:auto;background:none;border:0;padding:4px 0}
+#chat .bubble{max-width:100%;background:none;border:0;padding:6px 2px;color:#eeeae2;font:16px/1.65 Georgia,serif;overflow-wrap:anywhere}
+#chat .bubble.me{max-width:85%;margin-left:auto;background:#34322e;border-radius:18px;padding:10px 14px;font-family:system-ui,sans-serif;white-space:pre-wrap}
+#chat .bubble.bot:not(.thinking){white-space:normal}
+#chat .bubble table{display:block;overflow-x:auto;border-collapse:collapse;font-size:14px}
+#chat .bubble td{border:1px solid #47443f;padding:6px 8px;min-width:110px;vertical-align:top}
+#chat .bubble pre{overflow-x:auto;background:#141312;padding:10px;border-radius:8px;font-size:13px}
+#chat .bubble img{width:100%;max-width:420px;border-radius:12px;display:block}
+.kp-say{background:none;border:0;color:#a8a296;padding:4px 0;font-size:13px}
+.kp-chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.kp-chips button{white-space:nowrap;background:#2b2a27;color:#d9d4ca;border:1px solid #45423d;border-radius:20px;padding:7px 13px}
+#chat .chat-input{display:flex;gap:6px;background:#2b2a27;border:1px solid #45423d;border-radius:24px;padding:6px}
+#chat .chat-input input{background:none!important;border:0!important;flex:1;min-width:0}
+#chat .chat-input button{background:#d97d54;color:#1f1e1c;border:0;border-radius:18px;padding:0 14px;box-shadow:none}
