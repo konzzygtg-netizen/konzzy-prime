@@ -9,7 +9,7 @@
   const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function md(text){
     const code = [];
-    let s = esc(String(text)).replace(/```\w*\n?([\s\S]*?)```/g, (m, c) => '\u0000' + (code.push('<pre>' + c + '</pre>') - 1) + '\u0000');
+    let s = esc(String(text)).replace(/```([\w+#-]*)[ \t]*\n?([\s\S]*?)```/g, (m, lang, c) => '\u0000' + (code.push('<pre data-lang="' + lang.toLowerCase() + '">' + c + '</pre>') - 1) + '\u0000');
     s = s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/&lt;br\s*\/?&gt;/g,'<br>');
     s = s.replace(/(^\|.*\|[ \t]*$\n?)+/gm, block => '<table>' + block.trim().split('\n')
       .filter(r => !/^[|\s:-]+$/.test(r))
@@ -182,9 +182,31 @@
     const name = el('input', ''), info = el('input', ''); name.placeholder = 'Nama proyek'; info.placeholder = 'Instruksi untuk AI';
     panel.append(name, info, el('button', 'Buat proyek', () => { if(!name.value.trim()) return toast('Isi nama proyek'); db.projects.push({id:String(Date.now()), name:name.value.trim(), info:info.value.trim()}); save(); render(); }), el('h4', 'Plugin'));
     Object.entries(PLUGINS).forEach(([id, p]) => panel.append(el('button', p[0], () => { db.plugins = db.plugins.includes(id) ? db.plugins.filter(x => x !== id) : db.plugins.concat(id); save(); render(); }, db.plugins.includes(id) ? 'on' : '')));
+    links();
     panel.append(el('h4', 'Riwayat chat'));
     db.chats.filter(c => !project || c.pid === project).forEach(c => panel.append(line(c.title, chat && c.id === chat.id, () => open(c),
       () => { if(busy()) return; db.chats = db.chats.filter(x => x !== c); save(); if(chat === c) open(null); panel.hidden = false; render(); })));
+  }
+  async function repos(user){
+    panel.hidden = true; showPage('chat');
+    try{
+      const r = await fetch('https://api.github.com/users/' + encodeURIComponent(user) + '/repos?sort=updated&per_page=10');
+      if(!r.ok) throw 0;
+      const list = (await r.json()).map(x => '- **' + x.name + '**' + (x.description ? ': ' + x.description : '')).join('\n');
+      draw('Repositori publik ' + user + ':\n' + (list || 'Belum ada.'), 'bot');
+      konZZyConversation.push({role:'user', content:'Repositori GitHub ' + user}, {role:'assistant', content:list});
+    }catch(e){ toast('Akun GitHub tidak bisa dibaca'); }
+  }
+  function links(){
+    const user = el('input', ''); user.placeholder = 'Username GitHub';
+    try{ user.value = localStorage.getItem('kp_github') || ''; }catch(e){}
+    panel.append(el('h4', 'Tautan'), user, el('button', '🐙 Lihat repo GitHub', () => {
+      const u = user.value.trim(); if(!u) return toast('Isi username GitHub');
+      try{ localStorage.setItem('kp_github', u); }catch(e){}
+      repos(u);
+    }));
+    [['🎨 Buka Canva','https://www.canva.com'], ['📄 Buka Google Docs','https://docs.google.com'], ['📁 Google Drive','https://drive.google.com'], ['✏️ Figma','https://www.figma.com'], ['💻 Replit','https://replit.com'], ['▶️ YouTube','https://www.youtube.com'], ['💬 WhatsApp Web','https://web.whatsapp.com']].forEach(([label, url]) =>
+      panel.append(el('button', label, () => window.open(url, '_blank', 'noopener'))));
   }
   const tools = document.querySelector('#chat .tool-row');
   tools.querySelector('button').remove();
@@ -192,4 +214,55 @@
   document.querySelector('.nav[data-page="history"]').style.display = 'none';
   const start = window.startApp;
   window.startApp = () => { start(); db = chat = null; project = ''; load(); open(null); };
+})();
+
+(() => {
+  const render = window.renderQR;
+  window.renderQR = value => {
+    render(value);
+    const out = $('qrOutput'), btn = document.createElement('button');
+    btn.className = 'primary'; btn.textContent = '⬇️ Unduh QR';
+    btn.onclick = () => {
+      const qr = out.querySelector('canvas'); if(!qr) return toast('QR belum siap');
+      const c = document.createElement('canvas'); c.width = qr.width + 64; c.height = qr.height + 64;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(qr, 32, 32);
+      const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'konzzy-qr.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    out.appendChild(btn);
+  };
+})();
+
+(() => {
+  const box = $('chatBox');
+  const css = document.createElement('style');
+  css.textContent = '.kp-code{border:1px solid #45423d;border-radius:12px;overflow:hidden;margin:8px 0;background:#141312;white-space:normal}.kp-bar{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#2b2a27;font:13px system-ui}.kp-bar span{flex:1;color:#a8a296}.kp-bar button{background:#45423d;color:#eeeae2;border:0;border-radius:8px;padding:5px 10px}.kp-code pre{margin:0!important;border-radius:0!important;white-space:pre}.kp-code iframe{width:100%;height:320px;border:0;background:#fff}';
+  document.head.appendChild(css);
+  async function copy(text){
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){ const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    toast('Kode disalin');
+  }
+  function decorate(){
+    box.querySelectorAll('pre:not([data-kp])').forEach(pre => {
+      pre.dataset.kp = 1;
+      const text = pre.textContent, lang = pre.dataset.lang || 'kode';
+      const wrap = document.createElement('div'), bar = document.createElement('div'), name = document.createElement('span');
+      wrap.className = 'kp-code'; bar.className = 'kp-bar'; name.textContent = lang;
+      const button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => fn(b); bar.appendChild(b); };
+      bar.appendChild(name);
+      const isHtml = /^(html|svg)$/.test(lang) || /^\s*<(!doctype|html|div|body|style|svg)/i.test(text);
+      if(isHtml || /^(js|javascript)$/.test(lang)) button('▶ Jalankan', b => {
+        const old = wrap.querySelector('iframe');
+        if(old){ old.remove(); b.textContent = '▶ Jalankan'; return; }
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', 'allow-scripts allow-modals');
+        frame.srcdoc = isHtml ? text : '<pre id="o"></pre><script>const p=m=>o.textContent+=m+"\\n";console.log=(...a)=>p(a.join(" "));onerror=m=>p("Error: "+m)<\/script><script>' + text.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+        wrap.appendChild(frame); b.textContent = '✕ Tutup';
+      });
+      button('📋 Salin', () => copy(text));
+      pre.replaceWith(wrap); wrap.append(bar, pre);
+    });
+  }
+  new MutationObserver(decorate).observe(box, {childList:true, subtree:true});
 })();
