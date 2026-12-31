@@ -1,5 +1,5 @@
 // LOGIN KODE EMAIL. Isi 2 baris ini. Kalau SERVER_URL kosong, app langsung masuk tanpa login.
-const SERVER_URL = 'https://script.google.com/macros/s/AKfycbz0nsEo058czUJc-p2qf78W24-247LA_QnRissVwHh3H6iOWiE4j_1TCwgFvH_fS-CwdA/exec';
+const SERVER_URL = 'https://script.google.com/macros/s/AKfycbwDuvaAI5v7U_4lde5tsK1fu4-U2wnwRsHb1mnCTPBEXZwLS6Q43PREQuDGqREHg7SkAw/exec';
 const OWNER_EMAIL = 'konzzygtg@gmail.com';
 
 const kpMail = () => localStorage.getItem('kp_email') || '';
