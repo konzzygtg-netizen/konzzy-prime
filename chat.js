@@ -399,3 +399,11 @@ if(/; wv\)/.test(navigator.userAgent)){
   const start = window.startApp;
   window.startApp = () => { start(); paint(); setTimeout(paint, 1700); };
 })();
+
+(() => {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for(let n; (n = walk.nextNode());){
+    if(/demo/i.test(n.textContent) && !n.parentElement.closest('script,#chatBox'))
+      n.textContent = n.textContent.replace(/KONZZY PRIME Demo User/i, 'Akun KONZZY PRIME').replace(/\s*\bdemo\b/gi, '');
+  }
+})();
