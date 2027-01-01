@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alat KONZZY</title>
+<style>body{margin:0;padding:10px;background:#15131f;color:#f1eefc;font:15px system-ui}nav,.row{display:flex;gap:6px}nav button{flex:1}
+button,input,select,textarea{font:inherit;color:inherit;background:#262238;border:1px solid #453d66;border-radius:12px;padding:10px}
+input,textarea,select{width:100%;box-sizing:border-box;margin:8px 0}button.on{background:#7c5cff}section[hidden]{display:none}textarea{height:45vh}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}</style></head><body>
+<nav><button data-t="calc">🧮 Hitung</button><button data-t="note">📝 Catat</button><button data-t="tran">🌐 Terjemah</button><button data-t="web">🔎 Web</button></nav>
+<section id="calc"><input id="sum" inputmode="none" placeholder="0"><div class="keys" id="keys"></div></section>
+<section id="note"><textarea id="memo" placeholder="Tulis catatan…"></textarea></section>
+<section id="tran"><textarea id="src" style="height:22vh" placeholder="Teks"></textarea><select id="to"><option value="id">Indonesia</option><option value="en">Inggris</option><option value="ja">Jepang</option><option value="ko">Korea</option><option value="ar">Arab</option></select><button id="go">Terjemahkan</button><p id="res"></p></section>
+<section id="web"><input id="url" placeholder="Alamat situs atau kata kunci"><button id="open">Buka</button></section>
+<script>
+const $ = id => document.getElementById(id);
+const tabs = document.querySelectorAll('nav button');
+const tab = name => tabs.forEach(b => { b.className = b.dataset.t === name ? 'on' : ''; $(b.dataset.t).hidden = b.dataset.t !== name; });
+tabs.forEach(b => b.onclick = () => tab(b.dataset.t));
+tab('calc');
+'789/456*123-0.=+()C⌫'.split('').forEach(k => {
+  const b = document.createElement('button'); b.textContent = k; $('keys').appendChild(b);
+  b.onclick = () => {
+    const s = $('sum');
+    if(k === 'C') s.value = '';
+    else if(k === '⌫') s.value = s.value.slice(0, -1);
+    else if(k === '='){ try{ if(!/^[\d+\-*\/(). ]+$/.test(s.value)) throw 0; s.value = +Function('return ' + s.value)().toFixed(10); }catch(e){ s.value = 'Salah'; } }
+    else s.value += k;
+  };
+});
+try{ $('memo').value = localStorage.getItem('kp_memo') || ''; }catch(e){}
+$('memo').oninput = () => { try{ localStorage.setItem('kp_memo', $('memo').value); }catch(e){} };
+$('go').onclick = async () => {
+  $('res').textContent = 'Menerjemahkan…';
+  try{
+    const j = await (await fetch('https://api.mymemory.translated.net/get?langpair=Autodetect|' + $('to').value + '&q=' + encodeURIComponent($('src').value.slice(0, 450)))).json();
+    if(j.responseStatus != 200) throw 0;
+    $('res').textContent = j.responseData.translatedText;
+  }catch(e){ $('res').textContent = 'Gagal menerjemahkan.'; }
+};
+$('open').onclick = () => {
+  const v = $('url').value.trim(); if(!v) return;
+  location.href = /^https?:\/\//.test(v) ? v : /^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(v) ? 'https://' + v : 'https://www.google.com/search?q=' + encodeURIComponent(v);
+};
+</script></body></html>
