@@ -14,7 +14,8 @@ const $ = id => document.getElementById(id);
 const tabs = document.querySelectorAll('nav button');
 const tab = name => tabs.forEach(b => { b.className = b.dataset.t === name ? 'on' : ''; $(b.dataset.t).hidden = b.dataset.t !== name; });
 tabs.forEach(b => b.onclick = () => tab(b.dataset.t));
-tab('calc');
+const fromHash = () => tab(['calc','note','tran','web'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calc');
+onhashchange = fromHash; fromHash();
 '789/456*123-0.=+()C⌫'.split('').forEach(k => {
   const b = document.createElement('button'); b.textContent = k; $('keys').appendChild(b);
   b.onclick = () => {
