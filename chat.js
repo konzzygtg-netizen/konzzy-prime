@@ -295,7 +295,9 @@ window.kpOpenTikTokio = async type => {
   const out = $('tiktokPreview'); out.textContent = 'Mengambil data video…';
   const link = (href, label) => { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label; a.style.cssText = 'display:block;padding:12px;margin:8px 0;background:#2f2f2f;border-radius:12px;color:#fff;text-align:center'; out.appendChild(a); };
   try{
-    const j = await (await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(url))).json();
+    let j;
+    try{ j = await (await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(url))).json(); }
+    catch(e){ j = await (await fetch(SERVER_URL, {method:'POST', body:JSON.stringify({action:'tiktok', url})})).json(); }
     if(j.code !== 0) throw new Error(j.msg);
     const d = j.data, full = u => new URL(u, 'https://www.tikwm.com').href;
     out.textContent = d.title || 'Siap diunduh';
@@ -406,4 +408,29 @@ if(/; wv\)/.test(navigator.userAgent)){
     if(/demo/i.test(n.textContent) && !n.parentElement.closest('script,#chatBox'))
       n.textContent = n.textContent.replace(/KONZZY PRIME Demo User/i, 'Akun KONZZY PRIME').replace(/\s*\bdemo\b/gi, '');
   }
+})();
+
+(() => {
+  window.startCamera = async () => {
+    const media = navigator.mediaDevices, view = $('cameraView');
+    if(!media || !media.getUserMedia) return toast('Kamera tidak didukung di sini, buka lewat Chrome');
+    stopCamera();
+    const video = {facingMode:'environment'};
+    try{
+      try{ cameraStream = await media.getUserMedia({video, audio:true}); }
+      catch(e){ cameraStream = await media.getUserMedia({video}); }
+      view.srcObject = cameraStream; await view.play(); toast('Kamera aktif');
+    }catch(e){
+      $('mediaOutput').textContent = 'Kamera gagal (' + e.name + '). Izinkan Kamera di Pengaturan HP > Aplikasi > KONZZY PRIME atau Chrome, dan pakai jendela penuh, bukan melayang.';
+    }
+  };
+  const out = $('amPresetOutput');
+  if(out && !$('amPresetFile')){
+    const file = document.createElement('input'); file.type = 'file'; file.id = 'amPresetFile'; file.className = 'field';
+    file.onchange = () => checkAlightPreset();
+    out.before(file);
+  }
+  const start = window.startApp;
+  window.startApp = () => { start(); skipDashboardTransition(); };
+  const css = document.createElement('style'); css.textContent = '#dashboardTransition{display:none!important}'; document.head.appendChild(css);
 })();
