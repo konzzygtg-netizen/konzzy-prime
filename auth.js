@@ -70,4 +70,19 @@ document.addEventListener('DOMContentLoaded', () => {
   out.className = 'secondary'; out.textContent = 'Keluar akun';
   out.onclick = () => { localStorage.removeItem('kp_email'); localStorage.removeItem('kp_user'); localStorage.removeItem('nexus_user'); location.reload(); };
   $('profileNameInput').parentElement.appendChild(out);
+  const pass = document.createElement('input'), del = document.createElement('button');
+  pass.type = 'password'; pass.className = 'field'; pass.placeholder = 'Kata sandi untuk hapus akun';
+  del.className = 'secondary'; del.textContent = '🗑️ Hapus akun permanen'; del.style.color = '#ff7b7b';
+  del.onclick = async () => {
+    if(!pass.value) return toast('Isi kata sandi dulu');
+    if(del.dataset.sure !== '1'){ del.dataset.sure = '1'; del.textContent = 'Yakin? Ketuk sekali lagi'; return; }
+    del.disabled = true;
+    try{
+      await kpApi({action:'delete', id:kpId(), password:pass.value});
+      ['kp_chats_','kp_pp_','kp_gh_','nexus_login_time_'].forEach(k => localStorage.removeItem(k + currentUser));
+      ['kp_email','kp_user','nexus_user'].forEach(k => localStorage.removeItem(k));
+      location.reload();
+    }catch(x){ toast(x.message); del.disabled = false; del.dataset.sure = ''; del.textContent = '🗑️ Hapus akun permanen'; }
+  };
+  out.after(pass, del);
 });
