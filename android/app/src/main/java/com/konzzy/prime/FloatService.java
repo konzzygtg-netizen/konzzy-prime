@@ -66,8 +66,9 @@ public class FloatService extends Service {
         side.setPadding(dp(6), dp(6), dp(6), dp(6));
         side.setBackground(round());
         item("‹\nTutup", this::collapse);
-        item("✦\nAI Chat", () -> open("AI Chat", SITE));
-        item("📸\nGemini", this::shot);
+        item("✨\nGemini", () -> open("Gemini", "https://gemini.google.com/app"));
+        item("✦\nKONZZY", () -> open("KONZZY AI", SITE));
+        item("📸\nPotret", this::shot);
         item("🔎\nBrowser", () -> open("Browser", SITE + "tools.html#web"));
         item("🧮\nHitung", () -> open("Kalkulator", SITE + "tools.html#calc"));
         item("📝\nCatat", () -> open("Catatan", SITE + "tools.html#note"));
@@ -80,6 +81,7 @@ public class FloatService extends Service {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.setWebViewClient(new WebViewClient());
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         window = new LinearLayout(this);
         window.setOrientation(LinearLayout.VERTICAL);
         window.setBackground(round());
@@ -154,12 +156,21 @@ public class FloatService extends Service {
     }
 
     private void item(String text, Runnable action) {
-        TextView view = label(text, 13);
-        view.setOnClickListener(v -> action.run());
+        String[] parts = text.split("\n");
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView icon = label(parts[0], 20);
+        GradientDrawable square = round();
+        square.setColor(Color.rgb(68, 66, 76));
+        icon.setBackground(square);
+        tile.addView(icon, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        tile.addView(label(parts[1], 10));
+        tile.setOnClickListener(v -> action.run());
         GridLayout.LayoutParams cell = new GridLayout.LayoutParams();
-        cell.width = dp(64);
-        cell.height = dp(60);
-        side.addView(view, cell);
+        cell.width = dp(60);
+        cell.height = dp(68);
+        side.addView(tile, cell);
     }
 
     private TextView label(String text, int sp) {
