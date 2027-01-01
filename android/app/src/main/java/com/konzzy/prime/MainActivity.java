@@ -3,6 +3,8 @@ package com.konzzy.prime;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -27,6 +29,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "konzzygtg-netizen.github.io";
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest cameraRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +48,17 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                if (!HOST.equals(request.getOrigin().getHost())) {
+                    request.deny();
+                    return;
+                }
+                cameraRequest = request;
+                requestPermissions(new String[]{android.Manifest.permission.CAMERA,
+                        android.Manifest.permission.RECORD_AUDIO}, 2);
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
@@ -61,6 +75,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if ("konzzy".equals(uri.getScheme())) {
+                    startFloating();
+                    return true;
+                }
                 if (HOST.equals(uri.getHost())) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -78,6 +96,19 @@ public class MainActivity extends Activity {
         setContentView(root);
         if (savedInstanceState == null) webView.loadUrl("https://" + HOST + "/konzzy-prime/");
         else webView.restoreState(savedInstanceState);
+    }
+
+    private void startFloating() {
+        if (Build.VERSION.SDK_INT < 26) {
+            Toast.makeText(this, "Perlu Android 8 ke atas", Toast.LENGTH_LONG).show();
+        } else if (!android.provider.Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Izinkan tampil di atas aplikasi lain, lalu coba lagi", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } else {
+            startForegroundService(new Intent(this, FloatService.class));
+            moveTaskToBack(true);
+        }
     }
 
     private void saveDataUrl(String url) {
@@ -104,6 +135,20 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Gagal menyimpan", Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code != 2 || cameraRequest == null) return;
+        java.util.ArrayList<String> allowed = new java.util.ArrayList<>();
+        for (String resource : cameraRequest.getResources()) {
+            String needed = PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource) ? android.Manifest.permission.CAMERA
+                    : PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource) ? android.Manifest.permission.RECORD_AUDIO : null;
+            if (needed != null && checkSelfPermission(needed) == PackageManager.PERMISSION_GRANTED) allowed.add(resource);
+        }
+        if (allowed.isEmpty()) cameraRequest.deny();
+        else cameraRequest.grant(allowed.toArray(new String[0]));
+        cameraRequest = null;
     }
 
     @Override
