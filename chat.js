@@ -311,3 +311,91 @@ if(/; wv\)/.test(navigator.userAgent)){
   b.onclick = () => location.href = 'konzzy://float';
   document.querySelector('#chat .tool-row').appendChild(b);
 }
+
+(() => {
+  const box = $('chatBox'), tools = document.querySelector('#chat .tool-row');
+  const STYLE = {Ramah:'hangat dan menyemangati', Lugas:'terus terang, tanpa basa-basi', Nyentrik:'unik, kreatif, dan jenaka', Efisien:'sesingkat mungkin, langsung ke hasil', Sinis:'sedikit sinis dan sarkas bercanda, tetap membantu dan tidak menghina'};
+  const pick = document.createElement('select'); pick.className = 'secondary'; pick.setAttribute('aria-label', 'Gaya AI');
+  pick.add(new Option('Gaya biasa', ''));
+  Object.keys(STYLE).forEach(n => pick.add(new Option(n, n)));
+  tools.appendChild(pick);
+
+  const clean = t => String(t).split('```').map((part, i) => {
+    if(i % 2) return part;
+    for(let n = 0; n < 3; n++) part = part.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)').replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)').replace(/\\(?:text|mathrm|boxed)\s*\{([^{}]*)\}/g, '$1');
+    return part.replace(/\\times/g,'×').replace(/\\div/g,'÷').replace(/\\cdot/g,'·').replace(/\\pm/g,'±').replace(/\\leq?/g,'≤').replace(/\\geq?/g,'≥').replace(/\\pi/g,'π').replace(/\^\{?2\}?/g,'²').replace(/\^\{?3\}?/g,'³').replace(/\\left|\\right/g,'').replace(/\\[()\[\]]|\$\$/g,'');
+  }).join('```');
+
+  const ask = window.askKonzzyAI;
+  window.askKonzzyAI = async (text, mode, task) => {
+    const rules = ['Jangan pakai LaTeX; tulis rumus dengan simbol biasa.'];
+    if(pick.value) rules.push('Gaya bicara: ' + STYLE[pick.value] + '.');
+    if(/kuis/i.test(text)) rules.push('Semua soal kuis harus tentang topik yang diminta saja. Beri 5 soal pilihan ganda, kunci jawaban di akhir.');
+    const answer = await ask('[' + rules.join(' ') + ']\n' + text, mode, task);
+    const sent = konZZyConversation[konZZyConversation.length - 2];
+    if(sent) sent.content = text;
+    return clean(answer);
+  };
+
+  async function share(text){
+    try{
+      if(navigator.share) return await navigator.share({text});
+      await navigator.clipboard.writeText(text); toast('Disalin, tinggal tempel');
+    }catch(e){ if(e.name !== 'AbortError') toast('Tidak bisa dibagikan di sini'); }
+  }
+  const plain = b => { const c = b.cloneNode(true); c.querySelectorAll('.kp-act,.kp-say,.kp-bar').forEach(x => x.remove()); c.querySelectorAll('br').forEach(x => x.replaceWith('\n')); return c.textContent.trim(); };
+  const button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.className = 'kp-say'; b.style.marginRight = '14px'; b.onclick = () => fn(b); return b; };
+
+  let ocr;
+  async function readText(src, btn){
+    btn.textContent = 'Membaca…';
+    try{
+      ocr = ocr || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => { ocr = null; no(); }; document.head.appendChild(s); });
+      await ocr;
+      const {data} = await Tesseract.recognize(src, 'ind+eng');
+      if(!data.text.trim()) throw 0;
+      $('chatInput').value = 'Jawab atau jelaskan isi foto ini: ' + data.text.replace(/\s+/g, ' ').trim();
+      $('chatInput').focus(); toast('Cek teksnya, lalu tekan Kirim');
+    }catch(e){ toast('Teks di foto tidak terbaca'); }
+    btn.textContent = '🔍 Baca teks';
+  }
+
+  function decorate(){
+    box.querySelectorAll('.bubble.bot:not(.thinking):not([data-act])').forEach(b => {
+      const photo = b.querySelector('.kp-chips');
+      if(photo){ b.dataset.act = 1; photo.prepend(button('🔍 Baca teks', x => readText(b.querySelector('img').src, x))); return; }
+      if(!plain(b) || b.textContent.startsWith('Sedang membuat')) return;
+      b.dataset.act = 1;
+      const row = document.createElement('div'); row.className = 'kp-act';
+      const vote = (me, other) => { me.style.background = me.style.background ? '' : '#4a4a4a'; other.style.background = ''; };
+      const up = button('👍', () => vote(up, down)), down = button('👎', () => vote(down, up));
+      row.append(button('📋 Salin', async () => { try{ await navigator.clipboard.writeText(plain(b)); toast('Disalin'); }catch(e){ toast('Gagal menyalin'); } }), up, down, button('↗ Bagikan', () => share(plain(b))));
+      b.appendChild(row);
+    });
+  }
+  new MutationObserver(decorate).observe(box, {childList:true, subtree:true});
+  decorate();
+  const all = button('↗ Bagikan chat', () => share([...box.querySelectorAll('.bubble:not(.thinking)')].map(b => (b.classList.contains('me') ? 'Aku: ' : 'KONZZY: ') + plain(b)).join('\n\n')));
+  tools.appendChild(all);
+
+  const key = () => 'kp_pp_' + currentUser;
+  const paint = () => {
+    let url; try{ url = localStorage.getItem(key()); }catch(e){}
+    ['sideAvatar','topAvatar','profileAvatar'].forEach(id => { const a = $(id); if(!a) return; a.style.backgroundImage = url ? 'url(' + url + ')' : ''; a.style.backgroundSize = 'cover'; a.style.color = url ? 'transparent' : ''; });
+  };
+  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  const change = document.createElement('button'); change.className = 'secondary'; change.textContent = '🖼️ Ganti foto profil'; change.onclick = () => file.click();
+  $('profileAvatar').parentElement.after(change, file);
+  file.onchange = () => {
+    const img = new Image(), url = URL.createObjectURL(file.files[0]);
+    img.onload = () => {
+      const c = document.createElement('canvas'), side = Math.min(img.width, img.height); c.width = c.height = 192;
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 192, 192);
+      try{ localStorage.setItem(key(), c.toDataURL('image/jpeg', .85)); paint(); }catch(e){ toast('Foto gagal disimpan'); }
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+  const start = window.startApp;
+  window.startApp = () => { start(); paint(); setTimeout(paint, 1700); };
+})();
