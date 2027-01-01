@@ -87,10 +87,10 @@ public class FloatService extends Service {
         panel.setBackgroundColor(Color.rgb(33, 33, 33));
         LinearLayout bar = new LinearLayout(this);
         Button hide = new Button(this);
-        hide.setText("— Kecilkan");
+        hide.setText("—");
         hide.setOnClickListener(v -> show(false));
         Button close = new Button(this);
-        close.setText("✕ Tutup");
+        close.setText("✕");
         close.setOnClickListener(v -> stopSelf());
         Button shot = new Button(this);
         shot.setText("📸 Gemini");
@@ -104,6 +104,13 @@ public class FloatService extends Service {
             startActivity(new Intent(this, ShotActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         });
         bar.addView(shot, new LinearLayout.LayoutParams(0, -2, 1));
+        Button tools = new Button(this);
+        tools.setText("🧰 Alat");
+        tools.setOnClickListener(v -> {
+            boolean onTools = web.getUrl() != null && web.getUrl().endsWith("tools.html");
+            web.loadUrl("https://konzzygtg-netizen.github.io/konzzy-prime/" + (onTools ? "" : "tools.html"));
+        });
+        bar.addView(tools, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(hide, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(close, new LinearLayout.LayoutParams(0, -2, 1));
         panel.addView(bar);
