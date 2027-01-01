@@ -21,6 +21,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 public class FloatService extends Service {
+    private static FloatService running;
     private WindowManager manager;
     private ImageView bubble;
     private LinearLayout panel;
@@ -34,6 +35,7 @@ public class FloatService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        running = this;
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("float", "Mode melayang", NotificationManager.IMPORTANCE_LOW));
         Notification note = new Notification.Builder(this, "float")
@@ -90,6 +92,18 @@ public class FloatService extends Service {
         Button close = new Button(this);
         close.setText("✕ Tutup");
         close.setOnClickListener(v -> stopSelf());
+        Button shot = new Button(this);
+        shot.setText("📸 Gemini");
+        shot.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT < 29) {
+                android.widget.Toast.makeText(this, "Perlu Android 10 ke atas", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            panel.setVisibility(View.GONE);
+            bubble.setVisibility(View.GONE);
+            startActivity(new Intent(this, ShotActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        });
+        bar.addView(shot, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(hide, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(close, new LinearLayout.LayoutParams(0, -2, 1));
         panel.addView(bar);
@@ -103,6 +117,10 @@ public class FloatService extends Service {
         panelParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         manager.addView(panel, panelParams);
         manager.addView(bubble, bubbleParams);
+    }
+
+    static void restore() {
+        if (running != null) running.show(false);
     }
 
     private void show(boolean open) {
@@ -121,6 +139,7 @@ public class FloatService extends Service {
 
     @Override
     public void onDestroy() {
+        running = null;
         if (bubble != null) manager.removeView(bubble);
         if (panel != null) manager.removeView(panel);
         super.onDestroy();
