@@ -305,3 +305,9 @@ window.kpOpenTikTokio = async type => {
     else out.textContent = 'Jenis file itu tidak ada di postingan ini.';
   }catch(e){ out.textContent = 'Gagal mengambil video. Coba lewat situs ini:'; link('https://tiktokio.com/', 'Buka TikTokio'); }
 };
+
+if(/; wv\)/.test(navigator.userAgent)){
+  const b = document.createElement('button'); b.className = 'secondary'; b.textContent = '⧉ Melayang';
+  b.onclick = () => location.href = 'konzzy://float';
+  document.querySelector('#chat .tool-row').appendChild(b);
+}
