@@ -66,7 +66,11 @@ public class FloatService extends Service {
         side.setPadding(dp(6), dp(6), dp(6), dp(6));
         side.setBackground(round());
         item("‹\nTutup", this::collapse);
-        item("✨\nGemini", () -> open("Gemini", "https://gemini.google.com/app"));
+        item("✨\nGemini", () -> {
+            collapse();
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://gemini.google.com/app"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        });
         item("✦\nKONZZY", () -> open("KONZZY AI", SITE));
         item("📸\nPotret", this::shot);
         item("🔎\nBrowser", () -> open("Browser", SITE + "tools.html#web"));
